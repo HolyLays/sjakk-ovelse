@@ -1,0 +1,142 @@
+// London System lines. 1.d4 d5 2.Bf4, as in the Chessreps London System course by GM Mitrabha Guha
+// (https://www.chessreps.com/opening/london). Format: [group, name, moves].
+export const LINES = [
+  /* 2…c5 */
+  ['c5', '…c5 · 4…Nf6 5…Qb6 (6.dxc5)', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Nf6 Nbd2 Qb6 dxc5'],
+  ['c5', '…c5 · 4…Nf6 5…Bg4', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Nf6 Nbd2 Bg4 c3 e6 Bd3'],
+  ['c5', '…c5 · 5…cxd4 6…Bg4', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Nf6 Nbd2 cxd4 exd4 Bg4 c3'],
+  ['c5', '…c5 · 5…cxd4 6…Bf5', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Nf6 Nbd2 cxd4 exd4 Bf5 c3'],
+  ['c5', '…c5 · 4…Bg4 5…e6', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Bg4 Nbd2 e6 c3 Nf6 Bd3'],
+  ['c5', '…c5 · 4…Bg4 5…cxd4 6…Nf6', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Bg4 Nbd2 cxd4 exd4 Nf6 c3'],
+  ['c5', '…c5 · 4…Bg4 trap (6…Nxd4?)', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Bg4 Nbd2 cxd4 exd4 Nxd4 Nxd4 Bxd1 Bb5+'],
+  ['c5', '…c5 · 4…Bf5', 'd4 d5 Bf4 c5 e3 Nc6 Nf3 Bf5 Bb5'],
+  ['c5', '…c5 · 3…cxd4 5…Nf6', 'd4 d5 Bf4 c5 e3 cxd4 exd4 Nc6 c3 Nf6 Bd3'],
+  ['c5', '…c5 · 3…cxd4 5…Bf5', 'd4 d5 Bf4 c5 e3 cxd4 exd4 Nc6 c3 Bf5 Nf3'],
+
+  /* 2…e6 */
+  ['e6', '…e6 · Main line (…Nf6, …c5, …Nc6)', 'd4 d5 Bf4 e6 e3 Nf6 Nf3 c5 Nbd2 Nc6 c3'],
+  ['e6', '…e6 · …Bd6 after …Nf6, then …c5 …Qc7', 'd4 d5 Bf4 e6 e3 Nf6 Nf3 Bd6 Bg3 c5 Nbd2 Qc7 dxc5 Qxc5 c4'],
+  ['e6', '…e6 · 3…Bd6 4…Nf6', 'd4 d5 Bf4 e6 e3 Bd6 Bg3 Nf6 Nf3'],
+  ['e6', '…e6 · 3…Bd6 trade, 6…Nc6', 'd4 d5 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 Nf6 Nf3 Nc6 c4'],
+  ['e6', '…e6 · 3…Bd6 trade, 6…h6', 'd4 d5 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 Nf6 Nf3 h6 Nbd2'],
+  ['e6', '…e6 · 3…Bd6 trade, 6…c5', 'd4 d5 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 Nf6 Nf3 c5 c3'],
+  ['e6', '…e6 · 3…Bd6 trade, 5…h6', 'd4 d5 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 h6 c4'],
+  ['e6', '…e6 · 3…c5 4…Nc6 5…Nf6 6…Bd6', 'd4 d5 Bf4 e6 e3 c5 c3 Nc6 Nd2 Nf6 Ngf3 Bd6 Bg3'],
+  ['e6', '…e6 · 3…c5 4…Nc6 5…Nf6 6…Be7', 'd4 d5 Bf4 e6 e3 c5 c3 Nc6 Nd2 Nf6 Ngf3 Be7 h3'],
+  ['e6', '…e6 · 3…c5 4…Nc6 5…Qb6', 'd4 d5 Bf4 e6 e3 c5 c3 Nc6 Nd2 Qb6 Qc2'],
+  ['e6', '…e6 · 3…c5 4…Qb6', 'd4 d5 Bf4 e6 e3 c5 c3 Qb6 Qc2'],
+  ['e6', '…e6 · 3…c5 4…cxd4', 'd4 d5 Bf4 e6 e3 c5 c3 cxd4 exd4 Nc6 Nd2'],
+  ['e6', '…e6 · 3…a6', 'd4 d5 Bf4 e6 e3 a6 Nd2'],
+
+  /* 2…Nf6 */
+  ['nf6', '…Nf6 · 3…Nc6 4…e6 (c4!)', 'd4 d5 Bf4 Nf6 e3 Nc6 Nf3 e6 c4 Bd6 Bg3'],
+  ['nf6', '…Nf6 · 3…Nc6 4…Bf5 5…dxc4', 'd4 d5 Bf4 Nf6 e3 Nc6 Nf3 Bf5 c4 dxc4 Bxc4'],
+  ['nf6', '…Nf6 · 3…Bf5 …Bb4 …Ne4', 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nc3 Bb4 Nf3 Ne4 Qb3 Nc6 cxd5'],
+  ['nf6', '…Nf6 · 3…Bf5 …c6 …Qb6', 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nc3 c6 Qb3 Qb6 c5 Qxb3 axb3 Nbd7 b4 a6 b5'],
+  ['nf6', '…Nf6 · 3…Bf5 …c6 …b6', 'd4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nc3 c6 Qb3 b6 Nf3'],
+  ['nf6', '…Nf6 · 3…Bg4 …Bb4+', 'd4 d5 Bf4 Nf6 e3 Bg4 Nf3 e6 c4 Bb4+ Nc3'],
+  ['nf6', '…Nf6 · 3…Bg4 …c6', 'd4 d5 Bf4 Nf6 e3 Bg4 Nf3 e6 c4 c6 Nc3'],
+  ['nf6', '…Nf6 · 3…c5', 'd4 d5 Bf4 Nf6 e3 c5 Nf3'],
+  ['nf6', '…Nf6 · 3…g6', 'd4 d5 Bf4 Nf6 e3 g6 Nf3'],
+  ['nf6', '…Nf6 · 3…a6', 'd4 d5 Bf4 Nf6 e3 a6 Nf3'],
+
+  /* 2…Nc6 */
+  ['nc6', '…Nc6 · 3…Nf6 4…Bg4', 'd4 d5 Bf4 Nc6 e3 Nf6 Nf3 Bg4 c4 e6 Nc3 Bb4 Rc1'],
+  ['nc6', '…Nc6 · 3…Nf6 4…Bf5', 'd4 d5 Bf4 Nc6 e3 Nf6 Nf3 Bf5 c4 e6 Nc3 Bb4 Rc1'],
+  ['nc6', '…Nc6 · 3…Bf5 4…e6 …Bb4', 'd4 d5 Bf4 Nc6 e3 Bf5 c4 e6 Nc3 Bb4 cxd5 exd5 Bb5'],
+  ['nc6', '…Nc6 · 3…Bf5 4…Nf6', 'd4 d5 Bf4 Nc6 e3 Bf5 c4 Nf6 Nc3 e6 Nf3 Bd6 Bg5'],
+  ['nc6', '…Nc6 · 3…Bf5 4…dxc4 …Bb4+', 'd4 d5 Bf4 Nc6 e3 Bf5 c4 dxc4 Bxc4 e6 Nf3 Bb4+ Nc3'],
+  ['nc6', '…Nc6 · 3…Bf5 4…dxc4 …Nf6', 'd4 d5 Bf4 Nc6 e3 Bf5 c4 dxc4 Bxc4 e6 Nf3 Nf6 Nc3'],
+  ['nc6', '…Nc6 · 3…Bf5 4…Nb4?! (Qa4+)', 'd4 d5 Bf4 Nc6 e3 Bf5 c4 Nb4 Qa4+ c6 Qxb4 e5 Qxb7'],
+  ['nc6', '…Nc6 · 3…e6 4…Bd6 5…Bxg3', 'd4 d5 Bf4 Nc6 e3 e6 Nf3 Bd6 Bg3 Bxg3 hxg3'],
+  ['nc6', '…Nc6 · 3…e6 4…Bd6 5…Nf6', 'd4 d5 Bf4 Nc6 e3 e6 Nf3 Bd6 Bg3 Nf6 Nbd2'],
+  ['nc6', '…Nc6 · 3…a6', 'd4 d5 Bf4 Nc6 e3 a6 Nf3 Nf6 c4'],
+
+  /* 2…Bf5 */
+  ['bf5', '…Bf5 · 3…e6 4…Bb4', 'd4 d5 Bf4 Bf5 c4 e6 Nc3 Bb4 cxd5'],
+  ['bf5', '…Bf5 · 3…e6 4…Nf6', 'd4 d5 Bf4 Bf5 c4 e6 Nc3 Nf6 e3 Bb4 Nf3'],
+  ['bf5', '…Bf5 · 3…Nf6', 'd4 d5 Bf4 Bf5 c4 Nf6 Nc3 e6 e3'],
+  ['bf5', '…Bf5 · 3…dxc4 4…e6', 'd4 d5 Bf4 Bf5 c4 dxc4 e3 e6 Nc3'],
+  ['bf5', '…Bf5 · 3…dxc4 4…b5', 'd4 d5 Bf4 Bf5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5 Nc3'],
+  ['bf5', '…Bf5 · 3…c6 4…Nf6', 'd4 d5 Bf4 Bf5 c4 c6 Nc3 Nf6 Qb3 Qb6 c5'],
+  ['bf5', '…Bf5 · 3…c6 4…e6 5…b6', 'd4 d5 Bf4 Bf5 c4 c6 Nc3 e6 Qb3 b6 e3 Nf6 Nf3'],
+  ['bf5', '…Bf5 · …Qb6 trade, 7…Nf6', 'd4 d5 Bf4 Bf5 c4 c6 Nc3 e6 Qb3 Qb6 c5 Qxb3 axb3 Nf6 e3'],
+  ['bf5', '…Bf5 · …Qb6 trade, 7…Nd7', 'd4 d5 Bf4 Bf5 c4 c6 Nc3 e6 Qb3 Qb6 c5 Qxb3 axb3 Nd7 b4'],
+  ['bf5', '…Bf5 · …Qb6 trade, 7…Na6', 'd4 d5 Bf4 Bf5 c4 c6 Nc3 e6 Qb3 Qb6 c5 Qxb3 axb3 Na6 e3 Nb4 Kd2 Nf6 Ra4 a5 Bc7'],
+
+  /* 2…c6 */
+  ['c6', '…c6 · 3…Bf5', 'd4 d5 Bf4 c6 e3 Bf5 c4 e6 Nc3'],
+  ['c6', '…c6 · 3…Nf6 4…Bf5', 'd4 d5 Bf4 c6 e3 Nf6 c4 Bf5 Nc3'],
+  ['c6', '…c6 · 3…Nf6 4…e6', 'd4 d5 Bf4 c6 e3 Nf6 c4 e6 Nc3'],
+  ['c6', '…c6 · 3…Nf6 4…Bg4', 'd4 d5 Bf4 c6 e3 Nf6 c4 Bg4 Qb3'],
+  ['c6', '…c6 · 3…e6', 'd4 d5 Bf4 c6 e3 e6 c4'],
+
+  /* Others */
+  ['other', '…f6 3…Nc6', 'd4 d5 Bf4 f6 e3 Nc6 Bd3 Be6 Nf3 Bg4 Be2'],
+  ['other', '…f6 3…e5?!', 'd4 d5 Bf4 f6 e3 e5 dxe5'],
+  ['other', '…g6', 'd4 d5 Bf4 g6 e3 Bg7 Nf3 Nf6 Nbd2'],
+  ['other', '…h6 3…g5', 'd4 d5 Bf4 h6 e3 g5 Be5'],
+  ['other', '…h6 3…Nf6', 'd4 d5 Bf4 h6 e3 Nf6 c4'],
+
+  /* Added for this trainer: 3…Qb6 against 2…c5, replies to 1…Nf6 and other first moves. White's moves checked with Stockfish 19. */
+  ['c5', '…c5 · 3…Qb6 4…Qxb2? 5…cxd4 (5.Nxd5!)', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2 Nxd5 cxd4 Bb5+'],
+  ['c5', '…c5 · 3…Qb6 4…Qxb2? 5…Na6', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2 Nxd5 Na6 Bxa6'],
+  ['c5', '…c5 · 3…Qb6 4…Qxb2? 5…Kd8', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2 Nxd5 Kd8 Rb1 Qxa2 Bc7+'],
+  ['c5', '…c5 · 3…Qb6 4…e6', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 e6 Nb5 Na6 a4'],
+  ['c5', '…c5 · 3…Qb6 4…Nf6', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 Nf6 Nb5 Na6 dxc5'],
+  ['c5', '…c5 · 3…Qb6 4…c4?', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 c4 Nxd5 Qa5+ Nc3'],
+  ['c5', '…c5 · 3…Qb6 4…cxd4', 'd4 d5 Bf4 c5 e3 Qb6 Nc3 cxd4 exd4 Nf6 Nb5'],
+
+  /* 1…Nf6 2.Bf4 */
+  ['n-d5', '1…Nf6 2…d5 (back to 1…d5)', 'd4 Nf6 Bf4 d5 e3'],
+
+  ['n-g6', '…g6 · 5…d6 6…Nbd7', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 Nbd7 O-O'],
+  ['n-g6', '…g6 · 5…d6 6…c5', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 O-O Qb6 Nbd2'],
+  ['n-g6', '…g6 · 5…d6 6…b6', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 b6 O-O'],
+  ['n-g6', '…g6 · 5…Nh5', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 Nh5 Be5 f6 Bg3 Nxg3 hxg3'],
+  ['n-g6', '…g6 · 4…c5 5…Qb6', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 c5 c3 Qb6 Qb3'],
+  ['n-g6', '…g6 · 4…c5 5…cxd4', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 c5 c3 cxd4 exd4'],
+  ['n-g6', '…g6 · 4…c5 5…O-O', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 c5 c3 O-O Nbd2'],
+  ['n-g6', '…g6 · 4…d5 (Grünfeld set-up)', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 d5 Nbd2'],
+  ['n-g6', '…g6 · 3…d6', 'd4 Nf6 Bf4 g6 e3 d6 Nf3 Bg7 Be2'],
+  ['n-g6', '…g6 · 3…d5', 'd4 Nf6 Bf4 g6 e3 d5 Nf3'],
+
+  ['n-e6', '…e6 · 3…d5 (into the main lines)', 'd4 Nf6 Bf4 e6 e3 d5 Nf3'],
+  ['n-e6', '…e6 · 3…c5 4…d5', 'd4 Nf6 Bf4 e6 e3 c5 Nf3 d5 Nbd2'],
+  ['n-e6', '…e6 · 3…c5 4…cxd4', 'd4 Nf6 Bf4 e6 e3 c5 Nf3 cxd4 exd4'],
+  ['n-e6', '…e6 · 3…c5 4…Qb6', 'd4 Nf6 Bf4 e6 e3 c5 Nf3 Qb6 Nc3'],
+  ['n-e6', '…e6 · 3…c5 4…Be7', 'd4 Nf6 Bf4 e6 e3 c5 Nf3 Be7 Nbd2'],
+  ['n-e6', '…e6 · 3…b6', 'd4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 h3 Be7 Bd3 O-O O-O c5 c3'],
+  ['n-e6', '…e6 · 3…Bd6', 'd4 Nf6 Bf4 e6 e3 Bd6 Bg3 Bxg3 hxg3 d5 Nf3'],
+  ['n-e6', '…e6 · 3…Bb4+', 'd4 Nf6 Bf4 e6 e3 Bb4+ c3 Be7 Bd3'],
+
+  ['n-c5', '…c5 · 3…Qb6 4…Qxb2', 'd4 Nf6 Bf4 c5 e3 Qb6 Nc3 Qxb2 Nge2 Qa3 Rb1'],
+  ['n-c5', '…c5 · 3…Qb6 4…c4', 'd4 Nf6 Bf4 c5 e3 Qb6 Nc3 c4 Bxc4 Qxb2 Nge2'],
+  ['n-c5', '…c5 · 3…Qb6 4…d5', 'd4 Nf6 Bf4 c5 e3 Qb6 Nc3 d5 Nb5 Na6 dxc5'],
+  ['n-c5', '…c5 · 3…Qb6 4…e6', 'd4 Nf6 Bf4 c5 e3 Qb6 Nc3 e6 Nf3'],
+  ['n-c5', '…c5 · 3…Qb6 4…g6', 'd4 Nf6 Bf4 c5 e3 Qb6 Nc3 g6 a4'],
+  ['n-c5', '…c5 · 3…cxd4 4…g6', 'd4 Nf6 Bf4 c5 e3 cxd4 exd4 g6 Nf3 Bg7 Be2 O-O O-O'],
+  ['n-c5', '…c5 · 3…cxd4 4…d5', 'd4 Nf6 Bf4 c5 e3 cxd4 exd4 d5 c3'],
+  ['n-c5', '…c5 · 3…g6', 'd4 Nf6 Bf4 c5 e3 g6 Nf3 Bg7 c3'],
+  ['n-c5', '…c5 · 3…Nc6', 'd4 Nf6 Bf4 c5 e3 Nc6 Nf3 d5 Nbd2'],
+  ['n-c5', '…c5 · 3…d5', 'd4 Nf6 Bf4 c5 e3 d5 Nf3'],
+  ['n-c5', '…c5 · 3…e6', 'd4 Nf6 Bf4 c5 e3 e6 Nf3'],
+  ['n-c5', '…c5 · 3…d6', 'd4 Nf6 Bf4 c5 e3 d6 Nf3'],
+  ['n-c5', '…c5 · 3…Nd5', 'd4 Nf6 Bf4 c5 e3 Nd5 Bg3'],
+
+  ['n-other', '…d6 · 3…g6 (King\'s Indian)', 'd4 Nf6 Bf4 d6 e3 g6 Nf3 Bg7 Be2'],
+  ['n-other', '…d6 · 3…e5?! (queen trade wins e5)', 'd4 Nf6 Bf4 d6 e3 e5 dxe5 dxe5 Qxd8+ Kxd8 Bxe5'],
+  ['n-other', '…d6 · 3…Nbd7', 'd4 Nf6 Bf4 d6 e3 Nbd7 Nf3'],
+  ['n-other', '…b6', 'd4 Nf6 Bf4 b6 e3 Bb7 Nf3 e6 h3'],
+  ['n-other', '…Nh5', 'd4 Nf6 Bf4 Nh5 Bd2'],
+
+  /* Other first moves */
+  ['first', '1…e6 2…d5', 'd4 e6 Bf4 d5 e3'],
+  ['first', '1…e6 2…Nf6', 'd4 e6 Bf4 Nf6 e3'],
+  ['first', '1…e6 2…c5', 'd4 e6 Bf4 c5 e3'],
+  ['first', '1…g6 2…Bg7 3…d6', 'd4 g6 Bf4 Bg7 e3 d6 Nf3'],
+  ['first', '1…g6 2…Bg7 3…c5', 'd4 g6 Bf4 Bg7 e3 c5 c3'],
+  ['first', '1…f5 (Dutch) …e6', 'd4 f5 Bf4 Nf6 e3 e6 Nf3'],
+  ['first', '1…f5 (Dutch) …g6', 'd4 f5 Bf4 Nf6 e3 g6 Nf3 Bg7 h3'],
+  ['first', '1…e5?! (Englund Gambit)', 'd4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Nc3'],
+];

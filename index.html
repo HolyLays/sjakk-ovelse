@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Review: Stockfish 19 for chess.com games</title>
+  <meta name="description" content="Import your chess.com games and review them with Stockfish 19, running entirely in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+  <!-- Enables multi-threaded Stockfish on hosts that cannot send COOP/COEP headers (e.g. GitHub Pages). -->
+  <script src="coi.js"></script>
+  <link rel="stylesheet" href="vendor/chessground.base.css">
+  <link rel="stylesheet" href="vendor/chessground.brown.css">
+  <link rel="stylesheet" href="vendor/chessground.cburnett.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">♞</span> Chess Study <span class="sub">Stockfish 19</span></div>
+    <nav class="nav">
+      <a href="#review" class="nav-link" data-view="review">Game review</a>
+      <a href="#opening" class="nav-link" data-view="opening">Opening</a>
+    </nav>
+    <div class="engine-status" id="engineStatus" title="Engine status">Engine idle</div>
+  </header>
+
+  <div id="viewReview">
+  <section class="panel import" id="importPanel">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="user" role="tab">Chess.com username</button>
+      <button class="tab" data-tab="link" role="tab">Game link</button>
+      <button class="tab" data-tab="pgn" role="tab">Paste PGN</button>
+    </div>
+
+    <div class="tab-body" data-body="user">
+      <form id="userForm" class="row">
+        <input id="username" type="text" placeholder="chess.com username" autocomplete="username" spellcheck="false" required>
+        <button class="btn primary" type="submit">Find games</button>
+        <select id="monthSelect" hidden aria-label="Month"></select>
+      </form>
+      <div id="gameList" class="game-list"></div>
+    </div>
+
+    <div class="tab-body" data-body="link" hidden>
+      <form id="linkForm" class="row">
+        <input id="gameLink" type="url" placeholder="https://www.chess.com/game/live/123456789" required>
+        <input id="linkUser" type="text" placeholder="username of either player" spellcheck="false" required>
+        <button class="btn primary" type="submit">Load game</button>
+      </form>
+      <p class="hint">Chess.com's public API cannot look a game up by link alone, so the game is found in the player's archive.</p>
+    </div>
+
+    <div class="tab-body" data-body="pgn" hidden>
+      <form id="pgnForm">
+        <textarea id="pgnInput" rows="6" placeholder="On chess.com: open the game, then Share → PGN → Copy, and paste here." required></textarea>
+        <div class="row"><button class="btn primary" type="submit">Load PGN</button></div>
+      </form>
+    </div>
+
+    <div class="settings row">
+      <label>Engine
+        <select id="engineSelect">
+          <option value="lite">Stockfish 19 Lite (1.7 MB, loads instantly)</option>
+          <option value="full">Stockfish 19 Full NNUE (≈95 MB, strongest)</option>
+        </select>
+      </label>
+      <label>Depth
+        <select id="depthSelect">
+          <option value="12">Fast (12)</option>
+          <option value="16" selected>Standard (16)</option>
+          <option value="20">Deep (20)</option>
+          <option value="24">Very deep (24)</option>
+        </select>
+      </label>
+      <span class="hint" id="threadInfo"></span>
+    </div>
+    <div id="importMsg" class="msg" hidden></div>
+  </section>
+
+  <main id="review" class="review" hidden>
+    <section class="board-col">
+      <div class="player top" id="playerTop"></div>
+      <div class="board-wrap">
+        <div class="evalbar" id="evalBar"><div class="evalbar-white" id="evalBarWhite"></div><span id="evalBarText">0.0</span></div>
+        <div class="board-holder">
+          <div class="board" id="board"></div>
+          <div class="move-badge" id="moveBadge" hidden></div>
+        </div>
+      </div>
+      <div class="player bottom" id="playerBottom"></div>
+      <div class="controls">
+        <button class="btn icon" id="btnStart" title="Start (Home)">⏮</button>
+        <button class="btn icon" id="btnPrev" title="Previous (←)">◀</button>
+        <button class="btn icon" id="btnNext" title="Next (→)">▶</button>
+        <button class="btn icon" id="btnEnd" title="End (End)">⏭</button>
+        <button class="btn icon" id="btnFlip" title="Flip board (F)">⇅</button>
+        <button class="btn" id="btnBack" hidden title="Return to the game">↩ Back to game</button>
+      </div>
+      <div class="graph-wrap"><svg id="graph" class="graph" aria-label="Evaluation graph"></svg></div>
+    </section>
+
+    <section class="side-col">
+      <div class="card" id="gameInfo"></div>
+
+      <div class="card" id="progressCard">
+        <div class="progress-head"><span id="progressText">Waiting…</span><button class="btn small" id="btnAnalyze">Re-analyze</button></div>
+        <div class="progress"><div id="progressBar"></div></div>
+      </div>
+
+      <div class="card summary" id="summary" hidden></div>
+
+      <div class="card feedback" id="feedback"></div>
+
+      <div class="card lines">
+        <div class="card-title">Engine lines <span class="depth" id="liveDepth"></span></div>
+        <div id="engineLines" class="engine-lines"></div>
+      </div>
+
+      <div class="card moves-card">
+        <div class="card-title">Moves</div>
+        <div id="moveList" class="move-list"></div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <div id="viewOpening" hidden>
+    <section class="panel op-head">
+      <div class="row">
+        <label class="op-select">Opening
+          <select id="opSelect"></select>
+        </label>
+        <div class="seg" role="tablist">
+          <button class="seg-btn active" data-mode="learn">📖 Learn</button>
+          <button class="seg-btn" data-mode="practice">🎯 Practice</button>
+        </div>
+        <label class="check"><input type="checkbox" id="opEngine"> Show Stockfish eval</label>
+      </div>
+      <p class="op-intro" id="opIntro"></p>
+    </section>
+
+    <main class="review op-main">
+      <section class="board-col">
+        <div class="board-wrap">
+          <div class="evalbar off" id="opEvalBar"><div class="evalbar-white" id="opEvalBarWhite"></div><span id="opEvalBarText"></span></div>
+          <div class="board" id="opBoard"></div>
+        </div>
+        <div class="controls">
+          <button class="btn icon" id="opStart" title="Start (Home)">⏮</button>
+          <button class="btn icon" id="opPrev" title="Previous (←)">◀</button>
+          <button class="btn icon" id="opNext" title="Next (→)">▶</button>
+          <button class="btn icon" id="opEnd" title="End (End)">⏭</button>
+          <button class="btn icon" id="opFlip" title="Flip board (F)">⇅</button>
+        </div>
+        <div class="card op-progress">
+          <div class="progress-head"><span id="opMastery">Mastered 0 lines</span><button class="btn small" id="opReset" title="Forget practice progress">Reset progress</button></div>
+          <div class="progress"><div id="opMasteryBar"></div></div>
+        </div>
+      </section>
+
+      <section class="side-col">
+        <!-- Learn mode -->
+        <div id="opLearn">
+          <div class="card line-pick">
+            <div class="card-title">Choose a line to learn <span class="depth" id="opLinePos"></span></div>
+            <div class="row nowrap">
+              <button class="btn small" id="opPrevLine" title="Previous line">◀</button>
+              <select id="opLineSelect" aria-label="Line to learn"></select>
+              <button class="btn small" id="opNextLine" title="Next line">▶</button>
+            </div>
+          </div>
+          <div class="card lesson" id="opLesson"></div>
+          <div class="card">
+            <div class="card-title">Moves in the repertoire from here</div>
+            <div id="opBranches" class="branches"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Line moves</div>
+            <div id="opLineMoves" class="line-moves"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">All lines <span class="depth" id="opLineCount"></span></div>
+            <div id="opLines" class="op-lines"></div>
+          </div>
+        </div>
+
+        <!-- Practice mode -->
+        <div id="opPractice" hidden>
+          <div class="card">
+            <div class="card-title">Practice</div>
+            <div class="row">
+              <label>Lines
+                <select id="opScope"></select>
+              </label>
+              <button class="btn primary" id="opNewLine">New line</button>
+            </div>
+            <p class="hint" id="opPracticeHelp">You play White. The trainer answers with Black replies from the repertoire and favours lines you haven't mastered yet. Finish a line without mistakes to master it.</p>
+          </div>
+          <div class="card lesson" id="opPrompt"></div>
+          <div class="card">
+            <div class="row">
+              <button class="btn" id="opHint">💡 Hint</button>
+              <button class="btn" id="opShow">Show move</button>
+              <button class="btn" id="opRetry">↺ Restart line</button>
+            </div>
+            <div class="op-stats" id="opStats"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Moves so far</div>
+            <div id="opPracticeMoves" class="line-moves"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="foot">
+    Analysis runs locally in your browser with <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish 19</a>
+    (<a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a>, GPLv3). Games from the
+    <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noopener">chess.com public API</a>.
+    Board: <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a>; rules: <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a>.
+    Not affiliated with chess.com.
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/opening.js"></script>
+</body>
+</html>
