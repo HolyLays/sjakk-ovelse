@@ -1,3 +1,5 @@
+Made with Claude Code
+
 # Game Review: Stockfish 19 for chess.com games
 
 A static website that imports your chess.com games and reviews them with **Stockfish 19**
