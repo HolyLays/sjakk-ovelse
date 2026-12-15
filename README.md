@@ -15,7 +15,8 @@ You just upload this folder to any static host.
 - Drag pieces to explore your own variations, or click a move in an engine line to play it out
 - Two engines: **Lite** (1.7 MB, loads instantly) and **Full NNUE** (≈95 MB, strongest). Depth runs from 12 to 24
 - Game moves show the stored full-game analysis, so the best move and eval stay put. The engine only thinks live on positions you reach by exploring
-- Single-threaded by default (it was as fast and more reliable for game review in testing). Add `?threads` to the URL to try multi-threading on hosts that allow it
+- **Fast**: runs one Stockfish per CPU core, each on its own position. On a Ryzen 7 9800X3D a depth-16 review is 28x faster than with one engine (203 positions: 94.9 s before, 3.4 s now). Open `bench.html` to measure your own device
+- Finished evaluations are saved in the browser, so a game you reviewed before opens at once. **Re-analyze** searches again
 - Keys: ← → to step through moves, Home/End (or ↑ ↓) to jump to the start or end, F to flip the board
 - Link straight to a player's games: `https://your-site/?user=USERNAME`
 
@@ -30,10 +31,10 @@ Upload the **contents of this folder** (the folder with `index.html` in it). The
 
 | Host | Notes |
 | --- | --- |
-| **Netlify** (recommended) | Drag the folder onto app.netlify.com/drop. `netlify.toml` turns on multi-threading. Both engines work. |
-| **Vercel** | `vercel deploy` in this folder. `vercel.json` sends the headers. Both engines work. |
-| **GitHub Pages** | Push the folder to a repo and turn on Pages. `sw.js` and `coi.js` turn on multi-threading. The 99 MB full-engine files are under GitHub's 100 MB limit, but git will warn about them. |
-| **Cloudflare Pages** | `_headers` turns on multi-threading. Cloudflare caps files at 25 MB, so **delete** `engine/stockfish-19-single.*` and `engine/stockfish-19.{js,wasm}` first. The site then hides the "Full" option on its own. |
+| **Netlify** (recommended) | Drag the folder onto app.netlify.com/drop. No settings needed. Both engines work. |
+| **Vercel** | `vercel deploy` in this folder. Both engines work. |
+| **GitHub Pages** | Push the folder to a repo and turn on Pages. The 99 MB full-engine files are under GitHub's 100 MB limit, but git will warn about them. |
+| **Cloudflare Pages** | Cloudflare caps files at 25 MB, so **delete** `engine/stockfish-19-single.*` and `engine/stockfish-19.{js,wasm}` first. The site then hides the "Full" option on its own. |
 
 To keep the upload small on any host, you can delete the four full-engine files (`stockfish-19-single.js/.wasm`, `stockfish-19.js/.wasm`). Lite still plays far above any human level.
 
@@ -42,12 +43,14 @@ To keep the upload small on any host, you can delete the four full-engine files 
 index.html          page
 css/style.css       styles
 js/app.js           UI, import, analysis loop
-js/engine.js        UCI wrapper around the Stockfish web worker
+js/engine.js        UCI wrapper around the Stockfish web worker, and the engine pool
+js/evaluate.js      how positions are searched, saved evaluations
+bench.html, js/bench.js   speed test
 js/chesscom.js      chess.com Published-Data API client
 js/analysis.js      move classification and accuracy math
-engine/             Stockfish 19 WASM builds (lite/full x single/multi-threaded)
+engine/             Stockfish 19 WASM builds (the site uses the two `-single` ones; threads inside one engine were slower)
 vendor/             chess.js 1.4.0, chessground 9.2.1 (board), piece/board CSS
-coi.js, sw.js       cross-origin isolation for multi-threading on hosts without custom headers
+coi.js, sw.js       no longer used (they were for multi-threading)
 netlify.toml, _headers, vercel.json, .nojekyll   host configs
 serve.ps1           local preview server
 ```

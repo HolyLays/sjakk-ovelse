@@ -1,7 +1,7 @@
 // Opening trainer: learn a repertoire line by line, then practise it against the computer.
 import { Chess } from '../vendor/chess.js';
 import { Chessground } from '../vendor/chessground.min.js';
-import { Engine } from './engine.js';
+import { evaluate } from './evaluate.js';
 import { toWhitePov, winPct, evalText } from './analysis.js';
 import english from './openings/english.js';
 import london from './openings/london.js';
@@ -77,7 +77,6 @@ const st = {
 };
 
 let cg = null;
-let engine = null;
 
 const OP_BRUSHES = Object.fromEntries(Object.entries({
   green: ['g', '#15781B', 1, 10], red: ['r', '#882020', 1, 10], blue: ['b', '#003088', 1, 10],
@@ -382,7 +381,6 @@ function checkFinished() {
    A move outside the repertoire is still played. Stockfish then answers for the
    opponent, so you can see where your idea leads. "Back to the book" undoes it all. */
 
-let replyEngine = null;
 
 function pushMove(m) {
   const pr = st.pr;
@@ -430,10 +428,9 @@ async function engineReply() {
   const stale = () => st.pr !== pr || !pr.explore || prNode().fen !== fen;
   pr.thinking = true;
   render();
-  if (!replyEngine) { replyEngine = new Engine('lite'); await replyEngine.init(); }
-  const res = await replyEngine.analyze(fen, { depth: 14, cancelled: stale });
+  const res = await evaluate(fen, { depth: 14 }).promise.catch(() => null);
   pr.thinking = false;
-  if (stale() || !res.bestmove || res.bestmove === '(none)') { render(); return; }
+  if (stale() || !res || !res.bestmove || res.bestmove === '(none)') { render(); return; }
   const u = res.bestmove;
   const mv = new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
   const best = res.lines[0];
@@ -467,24 +464,25 @@ function hint(level) {
 /* ---------------- Engine (optional) ---------------- */
 
 let evalTimer = null;
+let evalJob = null;
 function refreshEval() {
-  clearTimeout(evalTimer);
-  if (!st.engineOn) { if (engine && engine.searching) engine.send('stop'); return; }
+  if (!st.engineOn) { clearTimeout(evalTimer); evalJob?.cancel(); return; }
   const fen = currentFen();
-  if (st.evalFen === fen) return;
+  if (st.evalFen === fen) return; // already on it
+  clearTimeout(evalTimer);
+  evalJob?.cancel();
   st.evalFen = fen;
   st.evalRes = null;
   evalTimer = setTimeout(async () => {
-    if (!engine) { engine = new Engine('lite'); await engine.init(); }
     const c = new Chess(fen);
     if (c.isGameOver()) return;
-    const res = await engine.analyze(fen, {
-      depth: 18, multipv: 1,
-      cancelled: () => st.evalFen !== fen || !st.engineOn,
+    evalJob = evaluate(fen, {
+      depth: 18,
       onInfo: (lines) => { if (st.evalFen === fen && lines[0]) { st.evalRes = lines[0]; renderEval(); } },
     });
-    if (!res.cancelled && st.evalFen === fen && res.lines[0]) { st.evalRes = res.lines[0]; renderEval(); }
-  }, 200);
+    const res = await evalJob.promise.catch(() => null);
+    if (res && st.evalFen === fen && res.lines[0]) { st.evalRes = res.lines[0]; renderEval(); }
+  }, 30);
 }
 
 function renderEval() {

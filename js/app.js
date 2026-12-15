@@ -1,6 +1,7 @@
 import { Chess } from '../vendor/chess.js';
 import { Chessground } from '../vendor/chessground.min.js';
-import { Engine, canUseThreads } from './engine.js';
+import { getPool, dropPool, poolSize } from './engine.js';
+import { reviewAll, evaluate } from './evaluate.js';
 import { getArchives, getGames, archiveLabel, parseGameUrl, findGameById } from './chesscom.js';
 import { CLASSES, CLASS_ORDER, toWhitePov, winPct, evalText, classifyMove, gameAccuracy } from './analysis.js';
 
@@ -22,8 +23,7 @@ const state = {
   username: '',
 };
 
-let engine = null;
-let engineFlavor = null;
+let engineFlavor = null; // flavor of the pool the review is using
 let cg = null;
 
 /* ---------------- Engine ---------------- */
@@ -34,31 +34,38 @@ function setEngineStatus(text, busy = false) {
   el.classList.toggle('busy', busy);
 }
 
-async function getEngine() {
+const engineLabel = (pool) => `${pool.name} · ${pool.size} engine${pool.size > 1 ? 's' : ''}`;
+
+async function getEngines() {
   const flavor = $('engineSelect').value;
-  if (engine && engineFlavor === flavor) return engine;
-  if (engine) engine.terminate();
-  engine = new Engine(flavor);
+  if (engineFlavor && engineFlavor !== flavor) dropPool(engineFlavor); // frees its memory
   engineFlavor = flavor;
+  const pool = getPool(flavor);
+  if (pool.engines.length) return pool;
   setEngineStatus(flavor === 'full' ? 'Downloading Stockfish 19 Full (≈95 MB)…' : 'Loading Stockfish 19…', true);
   try {
-    await engine.init();
+    await pool.init();
   } catch (e) {
-    engine = null;
     setEngineStatus('Engine failed to load', false);
     throw e;
   }
-  setEngineStatus(`${engine.name} · ${engine.threads} thread${engine.threads > 1 ? 's' : ''}`);
-  $('threadInfo').textContent = engine.threaded ? `Multi-threaded (${engine.threads} threads)` : 'Single-threaded';
-  return engine;
+  setEngineStatus(engineLabel(pool));
+  return pool;
 }
 
-$('threadInfo').textContent = canUseThreads()
-  ? `Multi-threaded (${Math.min(8, navigator.hardwareConcurrency - 1)} threads)`
-  : 'Single-threaded';
+function showPoolSize() {
+  const n = poolSize($('engineSelect').value);
+  $('threadInfo').textContent = n > 1 ? `Analyses ${n} positions at once` : '';
+}
+
+// Load the engines as soon as someone starts importing a game, so they are ready when it opens.
+$('importPanel').addEventListener('focusin', () => {
+  if ($('engineSelect').value === 'lite') getPool('lite').warmUp().catch(() => {});
+}, { once: true });
 
 $('engineSelect').addEventListener('change', () => {
   localStorage.setItem('engine', $('engineSelect').value);
+  showPoolSize();
   if (state.game) startAnalysis();
 });
 $('depthSelect').addEventListener('change', () => localStorage.setItem('depth', $('depthSelect').value));
@@ -71,8 +78,10 @@ fetch('engine/stockfish-19-single.wasm', { method: 'HEAD' }).then((r) => {
   opt.disabled = true;
   opt.textContent += ' (not installed)';
   if ($('engineSelect').value === 'full') $('engineSelect').value = 'lite';
+  showPoolSize();
 }).catch(() => {});
 if (localStorage.getItem('depth')) $('depthSelect').value = localStorage.getItem('depth');
+showPoolSize();
 
 /* ---------------- Import UI ---------------- */
 
@@ -228,10 +237,15 @@ function loadGame(pgn, meta) {
 
 /* ---------------- Batch analysis ---------------- */
 
-$('btnAnalyze').addEventListener('click', () => startAnalysis());
+$('btnAnalyze').addEventListener('click', () => startAnalysis({ fresh: true }));
 
-async function startAnalysis() {
+let review = null; // the running full-game analysis
+
+/** fresh: search again even if this game's evaluations are already saved. */
+async function startAnalysis({ fresh = false } = {}) {
   if (!state.game) return;
+  if (review) review.cancel();
+  cancelLive();
   const id = ++state.analysisId;
   state.analyzing = true;
   state.results = [];
@@ -240,34 +254,59 @@ async function startAnalysis() {
   renderMoveList();
   render();
 
-  let eng;
+  let pool;
   try {
-    eng = await getEngine();
+    pool = await getEngines();
   } catch (err) {
+    if (id !== state.analysisId) return;
     $('progressText').textContent = 'Engine failed to load: ' + (err.message || err);
     state.analyzing = false;
     return;
   }
   if (id !== state.analysisId) return;
-  await eng.newGame();
 
   const depth = +$('depthSelect').value;
   const n = state.positions.length;
   const t0 = performance.now();
-  setEngineStatus(`${eng.name} · analysing`, true);
+  setEngineStatus(`${engineLabel(pool)} · analysing`, true);
 
-  for (let i = 0; i < n; i++) {
-    if (id !== state.analysisId) return;
-    const p = state.positions[i];
-    $('progressText').textContent = `Analysing position ${i + 1} of ${n} (depth ${depth})…`;
-    $('progressBar').style.width = `${(i / n) * 100}%`;
+  let count = 0;
+  let raf = 0;
+  const finish = (i) => {
+    count++;
+    // A move can be labelled once the positions before and after it are both evaluated.
+    for (const k of [i, i + 1]) {
+      const before = state.positions[k - 1];
+      const after = state.positions[k];
+      if (!before || !after || !before.evalW || !after.evalW) continue;
+      const m = state.game.moves[k - 1];
+      state.results[k] = classifyMove(before, after, m.uci, m.color);
+      updateMoveCell(k);
+    }
+    // Results arrive in bursts from all the engines: draw at most once per frame.
+    raf ||= requestAnimationFrame(() => {
+      raf = 0;
+      if (id !== state.analysisId || !state.analyzing) return;
+      $('progressText').textContent = `Analysed ${count} of ${n} positions (depth ${depth})…`;
+      $('progressBar').style.width = `${(count / n) * 100}%`;
+      renderGraph();
+      render();
+    });
+  };
 
+  const todo = [];
+  state.positions.forEach((p, i) => {
     if (p.chess.isGameOver()) {
       p.evalW = { result: p.chess.isCheckmate() ? (p.turn === 'w' ? 0 : 1) : 0.5 };
       p.bestLine = [];
-    } else {
-      const res = await eng.analyze(p.fen, { depth, multipv: 2, cancelled: () => id !== state.analysisId });
+      finish(i);
+    } else todo.push(i);
+  });
+  review = reviewAll(todo.map((i) => state.positions[i].fen), {
+    flavor: engineFlavor, depth, fresh,
+    onResult: (j, res) => {
       if (id !== state.analysisId) return;
+      const p = state.positions[todo[j]];
       const [l1, l2] = res.lines;
       p.evalW = l1 ? toWhitePov(l1, p.turn) : { cp: 0 };
       p.second = l2 ? toWhitePov(l2, p.turn) : null;
@@ -275,23 +314,27 @@ async function startAnalysis() {
       p.bestLine = l1 ? l1.pv : [res.bestmove];
       p.depth = l1 ? l1.depth : depth;
       p.lines = res.lines.map((l) => ({ ev: toWhitePov(l, p.turn), pv: l.pv, depth: l.depth }));
-    }
-
-    if (i > 0) {
-      const m = state.game.moves[i - 1];
-      state.results[i] = classifyMove(state.positions[i - 1], p, m.uci, m.color);
-      updateMoveCell(i);
-    }
-    renderGraph();
-    if (i === state.ply || i === state.ply + 1) render();
+      finish(todo[j]);
+    },
+  });
+  let saved;
+  try {
+    saved = await review.done;
+  } catch (err) {
+    if (id !== state.analysisId) return;
+    $('progressText').textContent = 'The engine stopped: ' + (err.message || err);
+    state.analyzing = false;
+    return;
   }
+  if (id !== state.analysisId) return;
 
   state.analyzing = false;
-  const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  $('progressText').textContent = `Analysis complete · depth ${depth} · ${secs}s`;
+  const secs = ((performance.now() - t0) / 1000).toFixed(2);
+  $('progressText').textContent = `Analysis complete · depth ${depth} · ${secs}s${saved === todo.length ? ' (saved earlier)' : ''}`;
   $('progressBar').style.width = '100%';
-  setEngineStatus(`${eng.name} · ${eng.threads} thread${eng.threads > 1 ? 's' : ''}`);
+  setEngineStatus(engineLabel(pool));
   renderSummary();
+  renderGraph();
   render();
 }
 
@@ -299,48 +342,66 @@ async function startAnalysis() {
 
 let liveTimer = null;
 let liveRaf = 0;
+let liveJobs = []; // the viewed position, then its likely next positions
+
+function cancelLive(keep) {
+  clearTimeout(liveTimer);
+  for (const j of liveJobs) if (j !== keep) j.cancel();
+  liveJobs = keep ? [keep] : [];
+}
 
 function scheduleLive() {
   clearTimeout(liveTimer);
   // Game positions show the stored full-game analysis (stable, matches the move labels).
   // The engine only thinks live for positions you reach by exploring.
   if (state.analyzing) return;
-  if (!state.explore || state.explore.idx === 0) {
-    if (engine && engine.searching) engine.send('stop'); // left the variation: stop thinking
-    return;
-  }
-  liveTimer = setTimeout(runLive, 150);
+  if (!state.explore || state.explore.idx === 0) { cancelLive(); return; } // left the variation: stop thinking
+  if (state.live && state.live.fen === currentFen()) return; // already on it
+  liveTimer = setTimeout(runLive, 30);
 }
 
 async function runLive() {
   const fen = currentFen();
   const c = new Chess(fen);
-  if (c.isGameOver()) { state.live = { fen, lines: [], over: true }; renderLines(); return; }
-  let eng;
-  try { eng = await getEngine(); } catch { return; }
+  if (c.isGameOver()) { cancelLive(); state.live = { fen, lines: [], over: true }; renderLines(); return; }
+  let pool;
+  try { pool = await getEngines(); } catch { return; }
   if (state.analyzing || fen !== currentFen()) return;
-  state.live = { fen, lines: [] };
-  setEngineStatus(`${eng.name} · thinking`, true);
-  const liveDepth = Math.max(+$('depthSelect').value + 4, 20);
-  const res = await eng.analyze(fen, {
-    depth: liveDepth, multipv: 3,
-    cancelled: () => state.analyzing || fen !== currentFen(),
+  const live = state.live = { fen, lines: [] };
+  const current = () => state.live === live;
+  setEngineStatus(`${engineLabel(pool)} · thinking`, true);
+  const opts = { flavor: engineFlavor, depth: Math.max(+$('depthSelect').value + 4, 20), multipv: 3 };
+  const draw = () => { renderLines(); renderBoardShapes(); renderEvalBar(); };
+  // Start (or join, if it was already being prepared) before cancelling the rest.
+  const job = evaluate(fen, {
+    ...opts,
     onInfo: (lines) => {
-      if (!state.live || state.live.fen !== fen) return;
-      state.live.lines = lines;
-      if (!liveRaf) liveRaf = requestAnimationFrame(() => { liveRaf = 0; renderLines(); renderBoardShapes(); renderEvalBar(); });
+      if (!current()) return;
+      live.lines = lines;
+      if (!liveRaf) liveRaf = requestAnimationFrame(() => { liveRaf = 0; draw(); });
     },
   });
-  const anotherLiveRunning = state.live && !state.live.done && state.live.fen !== fen;
-  if (!state.analyzing && !anotherLiveRunning) setEngineStatus(`${eng.name} · ${eng.threads} thread${eng.threads > 1 ? 's' : ''}`);
-  if (res.cancelled) return;
-  if (state.live && state.live.fen === fen) {
-    state.live.lines = res.lines;
-    state.live.done = true;
-    renderLines();
-    renderBoardShapes();
-    renderEvalBar();
-    setEngineStatus(`${eng.name} · ${eng.threads} thread${eng.threads > 1 ? 's' : ''}`);
+  const same = liveJobs.find((j) => j.key === job.key);
+  cancelLive(same || job);
+  let res;
+  try { res = await job.promise; } catch { setEngineStatus('Engine stopped', false); return; }
+  if (!current()) return;
+  if (!res) { state.live = null; return; } // cancelled
+  live.lines = res.lines;
+  live.done = true;
+  draw();
+  setEngineStatus(engineLabel(pool));
+  // Spare engines get a head start on the moves most likely to be tried next.
+  if (pool.size < 8) return;
+  for (const l of res.lines) {
+    const next = new Chess(fen);
+    const u = l.pv[0];
+    next.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    if (!next.isGameOver()) {
+      const j = evaluate(next.fen(), opts);
+      j.promise.catch(() => {});
+      liveJobs.push(j);
+    }
   }
 }
 
