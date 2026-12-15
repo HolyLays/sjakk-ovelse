@@ -1,7 +1,10 @@
 // Move classification and accuracy math.
 // Uses the win-probability model popularised by Lichess, which is close to what chess.com shows.
 
+import { findSacrifice, isEndgame } from './brilliant.js';
+
 export const CLASSES = {
+  brilliant:  { label: 'Brilliant',  glyph: '!!', color: '#1fada0' },
   great:      { label: 'Great move', glyph: '!',  color: '#5c8bb0' },
   best:       { label: 'Best move',  glyph: '★',  color: '#81b64c' },
   excellent:  { label: 'Excellent',  glyph: '👍', color: '#81b64c' },
@@ -11,7 +14,7 @@ export const CLASSES = {
   blunder:    { label: 'Blunder',    glyph: '??', color: '#fa412d' },
   forced:     { label: 'Forced',     glyph: '□',  color: '#96af8b' },
 };
-export const CLASS_ORDER = ['great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+export const CLASS_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
 
 /** Engine score (side-to-move POV) -> white POV. */
 export function toWhitePov(line, turn) {
@@ -43,19 +46,40 @@ export function moveAccuracy(loss) {
   return Math.max(0, Math.min(100, a));
 }
 
+const WINNING = winPct({ cp: 700 }); // already won: no brilliancies from here
+const NOT_WORSE = winPct({ cp: -50 });
+
+/**
+ * Brilliant: a good piece sacrifice while the game is still open (chess.com's published rule;
+ * the numbers are ours, because chess.com does not publish theirs).
+ * wb / wa: mover's win % before and after, alt: the same for the best move that was not played.
+ */
+function brilliantSacrifice(before, playedUci, { wb, wa, alt, loss, rating }) {
+  if (playedUci !== before.best && loss >= 2) return null;
+  if (wa < NOT_WORSE || alt >= WINNING) return null;
+  if (isEndgame(before.fen) && wb - alt < 10) return null; // in an endgame: the only good move
+  // Newer players get credit for smaller sacrifices, such as a rook for a bishop and a pawn.
+  return findSacrifice(before.fen, playedUci, rating && rating < 1500 ? 1 : 2);
+}
+
 /**
  * Classify one move.
- * before / after: position records { evalW, best, second, legalCount }
- * playedUci: the move played. color: 'w' | 'b'.
+ * before / after: position records { fen, evalW, best, second, legalCount }
+ * playedUci: the move played. color: 'w' | 'b'. rating: the mover's rating, if known.
+ * A brilliant move also returns sacrifice: { piece, square }.
  */
-export function classifyMove(before, after, playedUci, color) {
+export function classifyMove(before, after, playedUci, color, rating = 0) {
   const sign = color === 'w' ? 1 : -1;
   const pov = (w) => (sign === 1 ? w : 100 - w);
   const wb = pov(winPct(before.evalW));
   const wa = pov(winPct(after.evalW));
   const loss = Math.max(0, wb - wa);
+  const other = playedUci === before.best ? before.second : before.evalW;
+  const alt = other ? pov(winPct(other)) : 0;
   let cls;
+  let sacrifice = null;
   if (before.legalCount === 1) cls = 'forced';
+  else if ((sacrifice = brilliantSacrifice(before, playedUci, { wb, wa, alt, loss, rating }))) cls = 'brilliant';
   else if (playedUci === before.best) {
     cls = 'best';
     // "Great": the only good move — the second-best line is much worse.
@@ -68,7 +92,7 @@ export function classifyMove(before, after, playedUci, color) {
   else if (loss < 10) cls = 'inaccuracy';
   else if (loss < 20) cls = 'mistake';
   else cls = 'blunder';
-  return { cls, loss, accuracy: moveAccuracy(loss) };
+  return { cls, loss, accuracy: moveAccuracy(loss), sacrifice };
 }
 
 /** Game accuracy: blend of arithmetic and harmonic mean of move accuracies. */

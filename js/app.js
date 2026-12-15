@@ -280,7 +280,7 @@ async function startAnalysis({ fresh = false } = {}) {
       const after = state.positions[k];
       if (!before || !after || !before.evalW || !after.evalW) continue;
       const m = state.game.moves[k - 1];
-      state.results[k] = classifyMove(before, after, m.uci, m.color);
+      state.results[k] = classifyMove(before, after, m.uci, m.color, +state.game.headers[m.color === 'w' ? 'WhiteElo' : 'BlackElo'] || 0);
       updateMoveCell(k);
     }
     // Results arrive in bursts from all the engines: draw at most once per frame.
@@ -818,14 +818,15 @@ function renderFeedback() {
     return;
   }
   const c = CLASSES[r.cls];
-  const what = { best: 'is the best move', great: 'is a great move, the only good one', excellent: 'is excellent', good: 'is good',
+  const what = { brilliant: 'is brilliant!', best: 'is the best move', great: 'is a great move, the only good one', excellent: 'is excellent', good: 'is good',
     inaccuracy: 'is an inaccuracy', mistake: 'is a mistake', blunder: 'is a blunder', forced: 'is forced' }[r.cls];
   let sub = '';
-  if (!['best', 'great', 'forced'].includes(r.cls) && before.best) {
+  if (r.sacrifice) sub += `It offers the ${r.sacrifice.piece} on ${r.sacrifice.square}, and the position still holds up. `;
+  if (!['brilliant', 'best', 'great', 'forced'].includes(r.cls) && before.best) {
     const bestSan = uciLineToSan(before.fen, [before.best], 1)[0];
     if (bestSan) sub += `Best was <b>${esc(bestSan.san)}</b> (${esc(evalText(before.evalW))}). `;
   }
-  if (r.loss >= 0.5 && !['best', 'great'].includes(r.cls)) sub += `Win chance dropped ${r.loss.toFixed(1)}%. `;
+  if (r.loss >= 0.5 && !['brilliant', 'best', 'great'].includes(r.cls)) sub += `Win chance dropped ${r.loss.toFixed(1)}%. `;
   if (after.evalW && after.evalW.mate !== undefined) {
     const mateFor = after.evalW.mate > 0 ? 'White' : 'Black';
     sub += `${mateFor} has mate in ${Math.abs(after.evalW.mate)}.`;
@@ -897,7 +898,7 @@ function renderGraph() {
   html += `<line x1="${x(cur)}" y1="0" x2="${x(cur)}" y2="${H}" stroke="#81b64c" stroke-width="2"/>`;
   for (let i = 1; i <= n; i++) {
     const r = state.results[i];
-    if (r && ['inaccuracy', 'mistake', 'blunder', 'great'].includes(r.cls) && pts[i]) {
+    if (r && ['inaccuracy', 'mistake', 'blunder', 'great', 'brilliant'].includes(r.cls) && pts[i]) {
       html += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="${r.cls === 'inaccuracy' ? 3 : 4.5}" fill="${CLASSES[r.cls].color}" stroke="#222" stroke-width="1"><title>${esc(moveLabel(i))}: ${CLASSES[r.cls].label}</title></circle>`;
     }
   }

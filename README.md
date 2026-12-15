@@ -9,7 +9,7 @@ You just upload this folder to any static host.
 
 ## Features
 - Import by **chess.com username** (browse games month by month), by **game link**, or by **pasting a PGN**
-- Full-game analysis: an eval for every move, plus a best / great / excellent / good / inaccuracy / mistake / blunder label
+- Full-game analysis: an eval for every move, plus a brilliant / best / great / excellent / good / inaccuracy / mistake / blunder label
 - An **accuracy %** for both players (chess.com's own accuracy is shown next to it when the API provides one)
 - Eval bar, a clickable eval graph, best-move arrows, and live engine lines (top 3) for the position you're viewing
 - Drag pieces to explore your own variations, or click a move in an engine line to play it out
@@ -48,6 +48,7 @@ js/evaluate.js      how positions are searched, saved evaluations
 bench.html, js/bench.js   speed test
 js/chesscom.js      chess.com Published-Data API client
 js/analysis.js      move classification and accuracy math
+js/brilliant.js     finds real piece sacrifices, for brilliant (!!) moves
 engine/             Stockfish 19 WASM builds (the site uses the two `-single` ones; threads inside one engine were slower)
 vendor/             chess.js 1.4.0, chessground 9.2.1 (board), piece/board CSS
 coi.js, sw.js       no longer used (they were for multi-threading)
@@ -58,6 +59,9 @@ serve.ps1           local preview server
 ## Notes
 - The accuracy is computed with the published Lichess win-probability formula. Chess.com's exact formula
   is proprietary, so the numbers are close to chess.com's but won't match them.
+- A **brilliant** (!!) move is a deliberate knight, bishop, rook or queen sacrifice that is the best or nearly best move,
+  leaves you about equal or better, and was not already winning without it. In an endgame it must also be the only good move.
+  This follows chess.com's published description; the exact numbers are ours, so the two sites will sometimes disagree.
 - Chess.com's public API cannot fetch a game by link alone, so "Game link" searches the given player's archive.
 - Licences: Stockfish and stockfish.js are GPLv3 (`engine/STOCKFISH-LICENSE.txt`), chessground is GPLv3, chess.js is BSD-2.
   If you host this publicly, keep the attribution footer and offer the source (e.g. link to your repo).

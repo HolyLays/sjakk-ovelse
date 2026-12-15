@@ -99,6 +99,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-dark
 }
 .move-badge.emoji { font-size: calc(var(--board) / 8 * 0.22); }
 .move-badge[hidden] { display: none; }
+cg-board square.cls-brilliant  { background: rgba(31, 173, 160, 0.55); }
 cg-board square.cls-great      { background: rgba(92, 139, 176, 0.55); }
 cg-board square.cls-best       { background: rgba(129, 182, 76, 0.55); }
 cg-board square.cls-excellent  { background: rgba(129, 182, 76, 0.5); }
